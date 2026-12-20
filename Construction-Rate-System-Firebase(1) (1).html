@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Construction Item Rate System</title>
+<meta name="claude:search" content="A construction costing system with five tabs: Rate Analysis, Material Prices, Per m² Rate, BOQ Pricing (upload a BOQ, price it from previous data or AI, download it) and QS Documents, a shared place to upload and download project documents with an upload password.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--fg:#1d1c19;--mut:#6b6960;--card:#fff;--bd:#dcd9cf;--ac:#b5541c;--ac2:#1f6f8b;--dg:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171613;--fg:#ece9e1;--mut:#a09d92;--card:#222019;--bd:#3a372e;--ac:#e8823f;--ac2:#5bb5d3;--dg:#f2776f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171613;--fg:#ece9e1;--mut:#a09d92;--card:#222019;--bd:#3a372e;--ac:#e8823f;--ac2:#5bb5d3;--dg:#f2776f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+@media(max-width:760px){.app{grid-template-columns:1fr}}
+aside{padding:16px;border-right:1px solid var(--bd)}
+main{padding:20px;min-width:0}
+h1{font-size:17px;margin:0 0 12px}h2{margin:0;font-size:22px}h3{font-size:15px;margin:22px 0 8px}
+input,select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:6px 8px}
+input,select{width:100%}
+button{cursor:pointer}button:hover{border-color:var(--ac)}
+.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+.danger{color:var(--dg)}
+.mut{color:var(--mut);font-size:13px}
+.list{margin:10px 0;max-height:46vh;overflow:auto}
+.it{display:block;width:100%;text-align:left;margin-bottom:4px}
+.it.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,var(--card))}
+.add{display:grid;gap:6px;border-top:1px solid var(--bd);padding-top:12px}
+.head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+@media(max-width:760px){.cards{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px}
+.card.a{border-top:3px solid var(--ac)}.card.b{border-top:3px solid var(--ac2)}.card.c{border-top:3px solid #4a8a3c}
+.lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.big{font-size:28px;font-weight:700;margin:4px 0}
+.sub{font-size:13px;color:var(--mut)}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:4px;text-align:left;border-bottom:1px solid var(--bd);font-size:13px}
+td input,td select{padding:4px 6px}
+.num{text-align:right}.tot td{font-weight:600}
+.set{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:760px){.set{grid-template-columns:1fr 1fr}}
+ul.ai{margin:8px 0 0;padding-left:18px;font-size:13px}
+
+.tabs{display:flex;gap:6px;padding:10px 16px 0;border-bottom:1px solid var(--bd)}
+.tab{border-radius:8px 8px 0 0;border-bottom:none;font-weight:600}
+.tab.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+#tabMats{padding:18px}
+#tabMats h1{font-size:20px;margin:0 0 4px}
+#tabMats .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#tabMats .bar input,#tabMats .bar select{width:auto;min-width:130px}
+#tabMats .wrap{border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+#tabMats table{min-width:700px}
+#tabMats th{position:sticky;top:0;background:var(--card);white-space:nowrap}
+#tabMats td{vertical-align:top}
+#tabMats td input{width:100%;padding:4px 6px}
+#tabMats td input.p{text-align:right;min-width:90px}
+#tabMats tr.cat td{background:color-mix(in srgb,var(--ac) 10%,var(--card));font-weight:600}
+#tabMats .tag{font-size:11px;color:var(--mut);margin-top:2px;max-width:180px;overflow-wrap:anywhere}
+#tabMats .msg{font-size:13px;min-height:20px}
+#tabMats .add{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;border-top:0;padding-top:0}
+#tabMats .add input{width:auto;min-width:120px}
+#tabMats[hidden],.app[hidden]{display:none}
+
+#tabArea{padding:18px}
+#tabArea h1{font-size:20px;margin:0 0 4px}
+#tabArea .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#tabArea .bar input,#tabArea .bar select{width:auto;min-width:130px}
+#tabArea .wrap{border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+#tabArea table{min-width:640px}
+#tabArea th{white-space:nowrap}
+#tabArea td input{width:100%;padding:4px 6px}
+#tabArea td input.p{text-align:right;min-width:90px}
+#tabArea .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}
+#tabArea .sv{font-size:20px;font-weight:700}
+#tabArea .add{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;border-top:0;padding-top:0}
+#tabArea .add input{width:auto;min-width:120px}
+#tabArea[hidden]{display:none}
+
+#tabBoq{padding:18px}
+#tabBoq h1{font-size:20px;margin:0 0 4px}
+#tabBoq .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#tabBoq .bar input[type=file]{width:auto;max-width:260px}
+#tabBoq .wrap{border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+#tabBoq table{min-width:1150px}
+#tabBoq th{white-space:nowrap}
+#tabBoq td{vertical-align:top}
+#tabBoq td select,#tabBoq td input{width:100%;padding:4px 6px}
+#tabBoq td input.p{text-align:right;min-width:80px}
+#tabBoq td.dsc{min-width:240px;max-width:340px}
+#tabBoq tr.hd td{background:color-mix(in srgb,var(--ac) 10%,var(--card))}
+#tabBoq .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
+#tabBoq .sv{font-size:20px;font-weight:700}
+#tabBoq .msg{font-size:13px;min-height:20px}
+#tabBoq[hidden]{display:none}
+
+#tabDoc{padding:18px}
+#tabDoc h1{font-size:20px;margin:0 0 4px}
+#tabDoc .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#tabDoc .bar input[type=file]{width:auto;max-width:260px}
+#tabDoc .wrap{border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+#tabDoc table{min-width:620px}
+#tabDoc th{white-space:nowrap}
+#tabDoc .msg{font-size:13px;min-height:20px}
+#tabDoc[hidden]{display:none}
+#login{position:fixed;inset:0;z-index:1000;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+#login[hidden]{display:none}
+.lbox{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:24px;width:100%;max-width:340px;display:grid;gap:10px}
+.lbox h2{font-size:20px}
+</style>
+</head>
+<body>
+<div id="login"><div class="lbox"><h2>Construction Rate System</h2><div class="mut">Please log in to continue.</div><input id="lu" placeholder="Username" autocomplete="username"><input id="lp" type="password" placeholder="Password" autocomplete="current-password"><button class="pri" id="lgo">Log in</button><div class="msg" id="lmsg" style="color:var(--dg);font-size:13px;min-height:18px"></div><div class="mut">Demo login only: admin / admin123. Do not use these credentials for a public deployment.</div></div></div>
+<nav class="tabs"><button class="tab on" data-tab="rates">Rate Analysis</button><button class="tab" data-tab="mats">Material Prices</button><button class="tab" data-tab="area">Per m² Rate</button><button class="tab" data-tab="boq">BOQ Pricing</button><button class="tab" data-tab="doc">QS Documents</button><span style="flex:1"></span><span class="mut" id="lwho" style="align-self:center"></span><button id="lout" style="margin-bottom:4px">Log out</button></nav>
+<div class="app" id="tabRates">
+<aside>
+<h1>Rate Library</h1>
+<input id="q" placeholder="Search items, e.g. ceramic tile">
+<div class="list" id="list"></div>
+<div class="add">
+<strong style="font-size:13px">Add new item</strong>
+<input id="nn" placeholder="Item name">
+<input id="nc" placeholder="Category (Finishes, Ceiling…)">
+<input id="nu" placeholder="Unit (m², m, nos, LS)">
+<button class="pri" data-a="addItem">Add item</button>
+<strong style="font-size:13px;margin-top:8px">Import items from Excel</strong>
+<input id="rimp" type="file">
+<div class="mut">Columns: Item name, Category, Unit, Rate (optional), Project (optional)</div>
+<div class="mut" id="rimsg"></div>
+</div>
+</aside>
+<main id="main"></main>
+</div>
+<div id="tabMats" hidden>
+<h1>Material Price List</h1>
+<div class="mut">Example prices are indicative only. Edit them, or press “Check Material Prices” to look up current prices.</div>
+<div class="bar">
+<input id="mq" placeholder="Search material…">
+<select id="mcat"></select>
+<label class="mut">Currency <input id="mcur" style="width:80px"></label>
+<input id="mnl" placeholder="New location, e.g. Salalah">
+<button data-a="m_addLoc">+ Add location</button>
+</div>
+<div class="bar">
+<button class="pri" id="mchk" data-a="m_check">Check Material Prices</button>
+<span class="msg" id="mmsg">Tick materials to check, or leave none ticked to check the first 12 shown.</span>
+</div>
+<div class="wrap"><table id="mt"></table></div>
+<div class="add">
+<input id="mac" list="mcats" placeholder="Category"><datalist id="mcats"></datalist>
+<input id="man" placeholder="Material name">
+<input id="mau" style="min-width:70px;width:80px" placeholder="Unit">
+<input id="map" type="number" step="any" style="min-width:90px;width:110px" placeholder="Price">
+<button data-a="m_addItem">+ Add material</button>
+<button class="pri" data-a="m_addAI">+ Add &amp; get AI price</button>
+</div>
+<p class="mut" id="mfoot"></p>
+
+</div>
+<div id="tabArea" hidden>
+<h1>Per m² Rate – Previous Projects</h1>
+<div class="mut">Search a building category to see the per m² rate from your previous projects. Sample rows are examples only — replace them with your own project data.</div>
+<div class="bar"><input id="aq" placeholder="Search building category or project…"><select id="acat"></select><label class="mut">Currency <input id="acur" style="width:80px"></label></div>
+<div class="sum" id="asum"></div>
+<div class="card" style="margin:12px 0"><strong>Quick estimate for a new project</strong>
+<div class="bar"><input id="aea" type="number" step="any" placeholder="New building area (m²)"><span id="aest" class="mut"></span></div></div>
+<div class="wrap"><table id="at"></table></div>
+<div class="add"><input id="acn" list="acats" placeholder="Building category"><datalist id="acats"></datalist><input id="anm" placeholder="Project name"><input id="aar" type="number" step="any" placeholder="Building area (m²)"><input id="art" type="number" step="any" placeholder="Per m² rate"><button class="pri" data-a="a_add">+ Add project</button></div>
+<p class="mut" id="afoot"></p>
+</div>
+<div id="tabBoq" hidden>
+<h1>BOQ Pricing</h1>
+<div class="mut">Upload your BOQ without rates (Excel or CSV with item no., description, unit and quantity). Rates are added automatically: from your previous data where available (remark: Previous data), otherwise an AI generated rate (remark: AI generated). Then download the priced BOQ.</div>
+<div class="bar"><input id="bfile" type="file"><button class="pri" data-a="b_auto">Auto price BOQ</button><button data-a="b_prev">Previous data only</button><button data-a="b_ai">AI rates for all items</button><button class="pri" data-a="b_exp">Download priced BOQ</button><button class="danger" data-a="b_clear" id="bclear">Clear BOQ</button></div>
+<div class="bar"><input id="bnd" placeholder="Add item manually: description" style="width:280px"><input id="bnu" placeholder="Unit" style="width:80px"><input id="bnq" type="number" step="any" placeholder="Qty" style="width:90px"><button data-a="b_add">+ Add BOQ item</button></div>
+<div class="msg" id="bmsg"></div>
+<div class="sum" id="bsum"></div>
+<div class="wrap"><table id="bt"></table></div>
+</div>
+<div id="tabDoc" hidden>
+<h1>QS Documents</h1>
+<div class="mut">Firebase document upload/download is not connected in this version. AI rate lookup also requires a separate AI API service.</div>
+<div class="mut">Upload and download QS documents (BOQs, quotations, drawings, reports). Anyone who opens this page can download. Uploading and deleting need the upload password.</div>
+<div class="bar" id="dupbar"><input id="dpw" type="password" placeholder="Upload password" style="width:170px"><input id="dfile" type="file" multiple><input id="dnote" placeholder="Note (optional)" style="width:220px"><button class="pri" data-a="d_up">Upload</button></div>
+<div class="msg" id="dmsg"></div>
+<div class="bar"><input id="dq" placeholder="Search documents…" style="width:240px"></div>
+<div class="wrap"><table id="dt"></table></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(async function(){
+const firebaseConfig={
+ apiKey:"AIzaSyCQemqhTo-EZXdNNAhMQRL6-oNijHBqwvM",
+ authDomain:"construction-c82fa.firebaseapp.com",
+ databaseURL:"https://construction-c82fa-default-rtdb.firebaseio.com",
+ projectId:"construction-c82fa",
+ storageBucket:"construction-c82fa.firebasestorage.app",
+ messagingSenderId:"67255049530",
+ appId:"1:67255049530:web:abeee4b3bbb95e3acec403"
+};
+let firebaseDB=null;
+const firebaseStatus=document.createElement('div');
+firebaseStatus.id='firebaseStatus';
+firebaseStatus.style='padding:7px 14px;font-size:12px;background:#e8f4ea;color:#176b2c';
+firebaseStatus.textContent='Connecting to Firebase…';
+document.body.insertBefore(firebaseStatus,document.body.firstChild);
+try{
+ if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+ await firebase.auth().signInAnonymously();
+ firebaseDB=firebase.database();
+ for(const key of ['rateSys1','matPrice1','areaRate1','boqPrice1']){
+  const snap=await firebaseDB.ref('constructionRateSystem/'+key).once('value');
+  if(snap.exists())localStorage.setItem(key,JSON.stringify(snap.val()));
+ }
+ firebaseStatus.textContent='Firebase connected · Data sync enabled';
+}catch(err){
+ firebaseStatus.textContent='Firebase connection failed · Local device storage only';
+ console.error('Firebase setup:',err);
+}
+window.__firebaseSave=(key,value)=>{
+ try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}
+ if(firebaseDB){firebaseDB.ref('constructionRateSystem/'+key).set(value).catch(err=>{
+  firebaseStatus.textContent='Firebase save failed · Check Database Rules';
+  console.error('Firebase save:',err);
+ });}
+};
+const KEY="rateSys1";
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function seed(){
+ const c=(t,d,q,u,r)=>({t,d,q,u,r});
+ return{settings:{cur:"OMR",market:"Oman",oh:10,pf:10},sel:"s1",items:[
+ {id:"s1",name:"Ceramic floor tile (600×600), supply & fix",cat:"Finishes",unit:"m²",
+  comp:[c("Material","Ceramic tile 600×600 (incl. 5% wastage)",1.05,"m²",4.5),c("Material","Tile adhesive",1,"m²",0.8),c("Material","Grout & spacers",1,"m²",0.25),c("Labour","Tiler + helper",0.35,"hr",3),c("Equipment","Cutter & tools",1,"m²",0.1)],
+  hist:[{id:uid(),p:"Sample project A",d:"2025",r:9.2},{id:uid(),p:"Sample project B",d:"2026",r:10.1}]},
+ {id:"s2",name:"Gypsum board false ceiling",cat:"Ceilings",unit:"m²",
+  comp:[c("Material","Gypsum board, GI frame & hangers",1,"m²",5),c("Material","Jointing, screws, paint-ready finish",1,"m²",1.2),c("Labour","Ceiling fixers",0.5,"hr",3)],
+  hist:[{id:uid(),p:"Sample project A",d:"2026",r:10.5}]},
+ {id:"s3",name:"Curtain (blackout) with track",cat:"Furnishing",unit:"m²",comp:[],hist:[]}
+ ]};
+}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const j=JSON.parse(r);if(j&&j.items)return j}}catch(e){}return seed()}
+function save(){window.__firebaseSave(KEY,S)}
+let S=load(),filter="",confirmDel=false,aiBusy=false,aiMsg="";
+const cur=()=>S.items.find(i=>i.id===S.sel);
+const dec=()=>S.settings.cur==="OMR"?3:2;
+const f=n=>Number(n||0).toFixed(dec());
+function calc(it){
+ const direct=it.comp.reduce((s,x)=>s+(+x.q||0)*(+x.r||0),0);
+ const k=1+((+S.settings.oh||0)+(+S.settings.pf||0))/100;
+ const build=direct*k;
+ const hs=it.hist.map(h=>+h.r).filter(v=>v>0);
+ const avg=hs.length?hs.reduce((a,b)=>a+b,0)/hs.length:null;
+ const parts=[];if(build>0)parts.push(build);if(avg!==null)parts.push(avg);
+ const base=parts.length?parts.reduce((a,b)=>a+b,0)/parts.length:null;
+ return{direct,build,avg,n:hs.length,min:hs.length?Math.min(...hs):null,max:hs.length?Math.max(...hs):null,base};
+}
+function renderList(){
+ const q=filter.toLowerCase();
+ const rows=S.items.filter(i=>(i.name+" "+i.cat).toLowerCase().includes(q));
+ document.getElementById("list").innerHTML=rows.map(i=>`<button class="it ${i.id===S.sel?"on":""}" data-a="sel" data-id="${i.id}"><div>${esc(i.name)}</div><div class="mut">${esc(i.cat)} · per ${esc(i.unit)}</div></button>`).join("")||'<div class="mut">No items found.</div>';
+}
+const matNames=()=>window.__mat?window.__mat.get().items.map(i=>`<option value="${esc(i.name)}">`).join(""):"";
+function renderMain(){
+ const it=cur(),m=document.getElementById("main");
+ if(!it){m.innerHTML='<p class="mut">Select an item from the library, or add a new one.</p>';return}
+ const r=calc(it),cu=esc(S.settings.cur),ai=it.ai;
+ const types=["Material","Labour","Equipment","Subcontract","Other"];
+ const comp=it.comp.map((x,i)=>`<tr><td><select data-a="comp" data-i="${i}" data-k="t">${types.map(t=>`<option${t===x.t?" selected":""}>${t}</option>`).join("")}</select></td><td><input list="matnames" data-a="comp" data-i="${i}" data-k="d" value="${esc(x.d)}"></td><td><input class="num" type="number" step="any" data-a="comp" data-i="${i}" data-k="q" value="${esc(x.q)}"></td><td><input data-a="comp" data-i="${i}" data-k="u" value="${esc(x.u)}"></td><td><input class="num" type="number" step="any" data-a="comp" data-i="${i}" data-k="r" value="${esc(x.r)}"></td><td class="num">${f((+x.q||0)*(+x.r||0))}</td><td><button class="danger" data-a="delComp" data-i="${i}" title="Delete line">✕</button></td></tr>`).join("");
+ const hist=it.hist.map((h,i)=>`<tr><td><input data-a="hist" data-i="${i}" data-k="p" value="${esc(h.p)}"></td><td><input data-a="hist" data-i="${i}" data-k="d" value="${esc(h.d)}"></td><td><input class="num" type="number" step="any" data-a="hist" data-i="${i}" data-k="r" value="${esc(h.r)}"></td><td><button class="danger" data-a="delHist" data-i="${i}" title="Delete">✕</button></td></tr>`).join("");
+ const aiBox=ai?`<div class="big">${cu} ${f(ai.rate)} <span class="sub">/ ${esc(it.unit)}</span></div><div class="sub">Range: ${f(ai.low)} – ${f(ai.high)}</div>${ai.lines&&ai.lines.length?`<ul class="ai">${ai.lines.map(l=>`<li>${esc(l.desc)}: ${f(l.amount)}</li>`).join("")}</ul>`:""}${ai.notes?`<p class="sub">${esc(ai.notes)}</p>`:""}`:`<div class="big">—</div><div class="sub">Not requested yet.</div>`;
+ m.innerHTML=`<div class="head"><div><h2>${esc(it.name)}</h2><span class="mut">${esc(it.cat)} · per ${esc(it.unit)}</span></div><button class="danger" data-a="delItem">${confirmDel?"Click again to confirm delete":"Delete item"}</button></div>
+ <div class="cards">
+ <div class="card a"><div class="lbl">Answer 1 · Build-up rate</div><div class="big">${r.build>0?cu+" "+f(r.build):"—"} <span class="sub">/ ${esc(it.unit)}</span></div><div class="sub">From your breakdown below, incl. ${+S.settings.oh}% overhead and ${+S.settings.pf}% profit.</div></div>
+ <div class="card c"><div class="lbl">Answer 2 · Previous projects average</div><div class="big">${r.avg===null?"—":cu+" "+f(r.avg)} <span class="sub">/ ${esc(it.unit)}</span></div><div class="sub">${r.avg===null?"No previous project rates added yet.":`${r.n} project${r.n>1?"s":""} · min ${f(r.min)} · max ${f(r.max)}`}</div></div>
+ <div class="card b"><div class="lbl">Answer 3 · AI rate</div>${aiBox}<p><button class="pri" data-a="ask" ${aiBusy?"disabled":""}>${aiBusy?"Thinking…":ai?"Ask AI again":"Get AI rate"}</button></p><div class="sub">${esc(aiMsg)}</div></div>
+ </div>
+ <h3>Rate breakdown (build-up)</h3>
+ <div class="wrap"><table><tr><th>Type</th><th>Description</th><th class="num">Qty</th><th>Unit</th><th class="num">Rate</th><th class="num">Amount</th><th></th></tr>${comp}
+ <tr class="tot"><td colspan="5">Direct cost</td><td class="num">${f(r.direct)}</td><td></td></tr>
+ <tr class="tot"><td colspan="5">Rate with overhead &amp; profit</td><td class="num">${f(r.build)}</td><td></td></tr></table></div>
+ <p><button data-a="addComp">+ Add breakdown line</button></p>
+ <h3>Previous project rates</h3>
+ <div class="wrap"><table><tr><th>Project</th><th>Year / date</th><th class="num">Rate (${cu})</th><th></th></tr>${hist}</table></div>
+ <p><button data-a="addHist">+ Add previous project rate</button></p>
+ <h3>Settings</h3>
+ <div class="set"><label class="mut">Currency<input data-a="set" data-k="cur" value="${esc(S.settings.cur)}"></label><label class="mut">Market / country<input data-a="set" data-k="market" value="${esc(S.settings.market)}"></label><label class="mut">Overhead %<input type="number" data-a="set" data-k="oh" value="${esc(S.settings.oh)}"></label><label class="mut">Profit %<input type="number" data-a="set" data-k="pf" value="${esc(S.settings.pf)}"></label></div>
+ <p class="mut">Sample figures are only examples — replace them with your own rates. Data is saved in this browser. Tip: pick a material name in the description to fill its unit and rate from the Material Prices tab.</p><datalist id="matnames">${matNames()}</datalist>`;
+}
+function renderAll(){renderList();renderMain()}
+document.getElementById("rimp").addEventListener("change",async e=>{
+ const fl=e.target.files&&e.target.files[0];if(!fl)return;
+ const msg=document.getElementById("rimsg");
+ try{
+  if(!window.XLSX){msg.textContent="The spreadsheet reader could not load.";return}
+  const wb=XLSX.read(await fl.arrayBuffer(),{type:"array"});
+  const T=v=>v==null?"":String(v).trim();
+  let add=0,rates=0;
+  wb.SheetNames.forEach(sn=>{
+   const a=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:""});
+   let hr=-1,nc=0,cc=-1,uc=1,rc=2,pc=-1;
+   for(let i=0;i<Math.min(a.length,20);i++){
+    const row=a[i].map(c=>T(c).toLowerCase());
+    const n=row.some(s=>s&&!isNaN(+s))?-1:row.findIndex(s=>s.length<=35&&/item|desc|name|particular/.test(s));
+    if(n>=0){
+     hr=i;nc=n;cc=-1;uc=-1;rc=-1;pc=-1;
+     row.forEach((s,j)=>{if(j===nc)return;if(cc<0&&/categ|trade|group/.test(s))cc=j;else if(uc<0&&/unit|uom/.test(s))uc=j;else if(rc<0&&/rate|price/.test(s))rc=j;else if(pc<0&&/project/.test(s))pc=j});
+     break;
+    }
+   }
+   const g=(r,j)=>j>=0?T(r[j]):"";
+   let curCat="";
+   for(let i=hr+1;i<a.length;i++){
+    const r=a[i],name=g(r,nc);if(!name)continue;
+    const unit=g(r,uc),rate=parseFloat(g(r,rc).replace(/,/g,""));
+    if(!unit&&!(rate>0)&&(uc>=0||rc>=0)){curCat=name;continue}
+    let it=S.items.find(x=>x.name.toLowerCase()===name.toLowerCase());
+    if(!it){it={id:uid(),name:name,cat:g(r,cc)||curCat||"Imported",unit:unit||"nos",comp:[],hist:[]};S.items.push(it);add++}
+    if(rate>0){
+     const pj=g(r,pc)||fl.name.replace(/\.\w+$/,"");
+     if(!it.hist.some(h=>h.p===pj&&+h.r===rate)){it.hist.push({id:uid(),p:pj,d:String(new Date().getFullYear()),r:rate});rates++}
+    }
+   }
+  });
+  save();renderAll();
+  msg.textContent=add||rates?`Imported ${add} new item(s) and ${rates} previous project rate(s).`:"No items found. Please check the column names.";
+ }catch(err){msg.textContent="Could not read this file. Please use an Excel or CSV file."}
+ e.target.value="";
+});
+async function ask(){
+ const it=cur();if(!it||aiBusy)return;
+ const r=calc(it);
+ aiBusy=true;aiMsg="";renderMain();
+ try{
+  const sample=window.claude&&await claude.use("sample");
+  if(!sample){aiMsg="AI is not available in this view.";return}
+  const prompt=`You are a quantity surveyor estimating a construction unit rate.
+Item: ${it.name} (category ${it.cat}), unit: ${it.unit}.
+Market: ${S.settings.market}. Currency: ${S.settings.cur}.
+User build-up lines (type, description, qty, unit, rate): ${JSON.stringify(it.comp.map(x=>[x.t,x.d,x.q,x.u,x.r]))}
+Previous project rates: ${JSON.stringify(it.hist.map(h=>[h.p,h.d,h.r]))}
+Overhead ${S.settings.oh}%, profit ${S.settings.pf}%.
+Give your own independent estimate of a typical all-in rate per ${it.unit} in ${S.settings.currency||S.settings.cur}, with a short breakdown that sums to the rate.
+Reply with JSON only: {"rate":number,"low":number,"high":number,"lines":[{"desc":string,"amount":number}],"notes":string (max 2 sentences, mention it is an estimate)}`;
+  const v=await sample.json(prompt,{cache:false});
+  it.ai={rate:+v.rate||0,low:+v.low||0,high:+v.high||0,lines:Array.isArray(v.lines)?v.lines:[],notes:v.notes||""};
+  save();
+ }catch(e){aiMsg=e&&e.code==="not_granted"?"AI access was declined.":"AI request failed. Please try again."}
+ finally{aiBusy=false;renderMain()}
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-a]");if(!b)return;
+ const a=b.dataset.a,it=cur(),i=+b.dataset.i;
+ if(a!=="delItem")confirmDel=false;
+ if(a==="sel"){S.sel=b.dataset.id;save();renderAll()}
+ else if(a==="addItem"){
+  const n=document.getElementById("nn"),c=document.getElementById("nc"),u=document.getElementById("nu");
+  if(!n.value.trim()){n.focus();return}
+  const x={id:uid(),name:n.value.trim(),cat:c.value.trim()||"General",unit:u.value.trim()||"nos",comp:[],hist:[]};
+  S.items.push(x);S.sel=x.id;n.value=c.value=u.value="";save();renderAll();
+ }
+ else if(a==="delItem"){
+  if(!confirmDel){confirmDel=true;renderMain();return}
+  S.items=S.items.filter(x=>x.id!==S.sel);S.sel=S.items[0]?S.items[0].id:null;confirmDel=false;save();renderAll();
+ }
+ else if(a==="addComp"){it.comp.push({t:"Material",d:"",q:1,u:it.unit,r:0});save();renderMain()}
+ else if(a==="delComp"){it.comp.splice(i,1);save();renderMain()}
+ else if(a==="addHist"){it.hist.push({id:uid(),p:"",d:"",r:0});save();renderMain()}
+ else if(a==="delHist"){it.hist.splice(i,1);save();renderMain()}
+ else if(a==="ask")ask();
+});
+document.addEventListener("change",e=>{
+ const t=e.target,a=t.dataset&&t.dataset.a;if(!a)return;
+ const it=cur(),i=+t.dataset.i,k=t.dataset.k,num=["q","r"].includes(k);
+ const v=num?(parseFloat(t.value)||0):t.value;
+ if(a==="comp"){it.comp[i][k]=v;if(k==="d"&&window.__mat){const m=window.__mat.get(),x=m.items.find(y=>y.name.toLowerCase()===String(v).toLowerCase());if(x){const l=m.locs.find(l=>x.p[l]>0);if(l){it.comp[i].u=x.unit;it.comp[i].r=x.p[l];it.comp[i].t="Material"}}}}
+ else if(a==="hist")it.hist[i][k]=k==="r"?(parseFloat(t.value)||0):t.value;
+ else if(a==="set")S.settings[k]=(k==="oh"||k==="pf")?(parseFloat(t.value)||0):t.value;
+ else return;
+ save();renderMain();
+});
+document.getElementById("q").addEventListener("input",e=>{filter=e.target.value;renderList()});
+renderAll();
+(function(){
+const KEY="matPrice1";
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const L0="Muscat, Oman";
+function seed(){
+ const R=[
+ ["1 Structure","Ready-mix concrete C30/37","m³",32],["1 Structure","Reinforcement steel bar (Y12–Y32)","ton",290],["1 Structure","Structural steel sections","ton",420],["1 Structure","Formwork plywood 18 mm","sheet",9],["1 Structure","Binding wire","kg",0.8],
+ ["2 Civil","Portland cement 50 kg bag","bag",1.6],["2 Civil","Concrete block 200 mm","nos",0.38],["2 Civil","Concrete block 100 mm","nos",0.25],["2 Civil","Washed sand","m³",6],["2 Civil","Aggregate 20 mm","m³",7],["2 Civil","Excavation backfill material","m³",3.5],["2 Civil","Waterproofing membrane (bituminous)","m²",4.2],["2 Civil","Polyethylene sheet 250 micron","m²",0.35],
+ ["3 Finishes","Ceramic floor tile 600×600","m²",4.5],["3 Finishes","Porcelain tile 600×600","m²",8.5],["3 Finishes","Tile adhesive 25 kg","bag",3.2],["3 Finishes","Gypsum board 12.5 mm","sheet",3.2],["3 Finishes","GI ceiling frame & hanger set","m²",1.8],["3 Finishes","Emulsion paint 18 L","pail",18],["3 Finishes","Cement plaster mix","m²",2.1],["3 Finishes","Marble tile, polished","m²",22],["3 Finishes","Vinyl flooring","m²",7],
+ ["4 Doors & Windows","Flush timber door leaf","nos",45],["4 Doors & Windows","Aluminium window, double glazed","m²",58],["4 Doors & Windows","Tempered glass 10 mm","m²",24],["4 Doors & Windows","Door lockset (heavy duty)","nos",15],
+ ["5 MEP – Electrical","Power cable 3C × 2.5 mm² Cu","m",0.7],["5 MEP – Electrical","Power cable 4C × 16 mm² Cu","m",4.8],["5 MEP – Electrical","PVC conduit 20 mm","m",0.25],["5 MEP – Electrical","LED downlight 12 W","nos",3.5],["5 MEP – Electrical","MCB 20 A single pole","nos",2.2],["5 MEP – Electrical","Switch / socket (standard)","nos",1.8],
+ ["6 MEP – Plumbing","uPVC pipe 110 mm","m",3.4],["6 MEP – Plumbing","PPR pipe 25 mm","m",1.1],["6 MEP – Plumbing","Gate valve 25 mm","nos",8],["6 MEP – Plumbing","Wash basin with mixer","set",45],["6 MEP – Plumbing","Water closet (floor mounted)","set",55],
+ ["7 MEP – HVAC","Split AC unit 2 ton","nos",320],["7 MEP – HVAC","Galvanised duct sheet","m²",9],["7 MEP – HVAC","Insulated copper pipe set","m",4.5],
+ ["8 Fire Fighting","Fire sprinkler head","nos",3],["8 Fire Fighting","Fire extinguisher 6 kg ABC","nos",14],["8 Fire Fighting","Smoke detector, addressable","nos",12],
+ ["9 External","Interlock paving 60 mm","m²",5.5],["9 External","Kerb stone","m",2.4],["9 External","Boundary wall paint (exterior)","pail",24]];
+ return{cur:"OMR",locs:[L0],items:R.map(r=>({id:uid(),cat:r[0],name:r[1],unit:r[2],p:{[L0]:r[3]},c:{}}))};
+}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const j=JSON.parse(r);if(j&&j.items&&j.locs)return j}}catch(e){}return seed()}
+function save(){window.__firebaseSave(KEY,S)}
+let S=load(),sel=new Set(),busy=false;
+const $=id=>document.getElementById("m"+id);
+const dec=()=>S.cur==="OMR"?3:2;
+function visible(){
+ const q=$("q").value.toLowerCase(),c=$("cat").value;
+ return S.items.filter(i=>(!c||i.cat===c)&&(i.name+" "+i.cat).toLowerCase().includes(q));
+}
+function cats(){return[...new Set(S.items.map(i=>i.cat))]}
+function renderCats(){
+ const v=$("cat").value;
+ $("cat").innerHTML='<option value="">All categories</option>'+cats().map(c=>`<option${c===v?" selected":""}>${esc(c)}</option>`).join("");
+ $("cats").innerHTML=cats().map(c=>`<option value="${esc(c)}">`).join("");
+}
+function render(){
+ const rows=visible();let last="",n=0;
+ const head=`<tr><th><input type="checkbox" data-a="m_all"></th><th>No.</th><th>Material</th><th>Unit</th>${S.locs.map((l,i)=>`<th>Price (${esc(l)}) <button class="danger" data-a="m_delLoc" data-i="${i}" title="Remove location">✕</button></th>`).join("")}<th></th></tr>`;
+ const body=rows.map(it=>{
+  let h="";
+  if(it.cat!==last){last=it.cat;h=`<tr class="cat"><td colspan="${5+S.locs.length-1}">${esc(it.cat)}</td></tr>`}
+  n++;
+  const cells=S.locs.map(l=>{const c=it.c[l];return`<td><input class="p" type="number" step="any" data-a="m_price" data-id="${it.id}" data-l="${esc(l)}" value="${it.p[l]==null?"":esc(it.p[l])}">${c?`<div class="tag">${c.w?"Web":"AI est."} · ${esc(c.s)} · ${esc(c.d)}</div>`:""}</td>`}).join("");
+  return h+`<tr><td><input type="checkbox" data-a="m_pick" data-id="${it.id}"${sel.has(it.id)?" checked":""}></td><td>${n}</td><td><input data-a="m_name" data-id="${it.id}" value="${esc(it.name)}"></td><td><input style="width:70px" data-a="m_unit" data-id="${it.id}" value="${esc(it.unit)}"></td>${cells}<td><button class="danger" data-a="m_delItem" data-id="${it.id}" title="Delete material">✕</button></td></tr>`;
+ }).join("");
+ $("t").innerHTML=head+(body||`<tr><td colspan="${4+S.locs.length+1}" class="mut">No materials found.</td></tr>`);
+ $("foot").textContent=`${rows.length} of ${S.items.length} materials · prices in ${S.cur}`;
+ $("cur").value=S.cur;
+}
+const say=t=>{$("msg").textContent=t};
+async function check(){
+ if(busy)return;
+ let list=S.items.filter(i=>sel.has(i.id));
+ if(!list.length)list=visible();
+ list=list.slice(0,12);
+ if(!list.length){say("No materials to check.");return}
+ busy=true;$("chk").disabled=true;say(`Checking ${list.length} material(s) in ${S.locs.length} location(s)…`);
+ try{
+  const sample=window.claude&&await claude.use("sample");
+  if(!sample){say("AI is not available in this view.");return}
+  let web=false;try{const lm=await sample.limits();web=!!(lm&&lm.webSearch)}catch(e){}
+  const prompt=`You are a construction cost estimator. Find current typical supplier/market prices in ${S.cur} for these materials in each location.
+Locations: ${JSON.stringify(S.locs)}
+Materials: ${JSON.stringify(list.map(i=>({id:i.id,name:i.name,unit:i.unit,category:i.cat})))}
+Price is per the given unit. If you cannot find or reasonably estimate a price, use null. "source" is a short site or supplier name.
+Reply with JSON only: {"prices":[{"id":string,"loc":string,"price":number or null,"source":string}]}`;
+  const v=await sample.json(prompt,web?{webSearch:true,cache:false}:{cache:false});
+  const d=new Date().toISOString().slice(0,10);let k=0;
+  for(const p of (v&&v.prices)||[]){
+   const it=S.items.find(i=>i.id===p.id);
+   if(it&&S.locs.includes(p.loc)&&+p.price>0){it.p[p.loc]=+(+p.price).toFixed(3);it.c[p.loc]={s:String(p.source||"").slice(0,60),d,w:web};k++}
+  }
+  save();render();
+  say(k?`Updated ${k} price(s). ${web?"Found with web search":"AI estimates, no web search"}. Please verify with supplier quotes.`:"No prices could be found for these materials.");
+ }catch(e){say(e&&e.code==="not_granted"?"AI access was declined.":"Price check failed. Please try again.")}
+ finally{busy=false;$("chk").disabled=false}
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-a]");if(!b)return;
+ const a=b.dataset.a;
+ if(a==="m_check")check();
+ else if(a==="m_addLoc"){const v=$("nl").value.trim();if(!v||S.locs.includes(v))return;S.locs.push(v);$("nl").value="";save();render()}
+ else if(a==="m_delLoc"){S.locs.splice(+b.dataset.i,1);save();render()}
+ else if(a==="m_delItem"){S.items=S.items.filter(i=>i.id!==b.dataset.id);sel.delete(b.dataset.id);save();renderCats();render()}
+ else if(a==="m_addItem"||a==="m_addAI"){
+  const n=$("an").value.trim();if(!n){$("an").focus();return}
+  const it={id:uid(),cat:$("ac").value.trim()||"General",name:n,unit:$("au").value.trim()||"nos",p:{},c:{}};
+  if($("ap").value!=="")it.p[S.locs[0]]=parseFloat($("ap").value)||0;
+  S.items.push(it);S.items.sort((x,y)=>x.cat.localeCompare(y.cat,undefined,{numeric:true}));
+  ["an","au","ap"].forEach(i=>$(i).value="");save();renderCats();render();if(a==="m_addAI"){sel.clear();sel.add(it.id);check()}
+ }
+});
+document.addEventListener("change",e=>{
+ const t=e.target,a=t.dataset&&t.dataset.a;if(!a)return;
+ if(a==="m_all"){visible().forEach(i=>t.checked?sel.add(i.id):sel.delete(i.id));render();return}
+ if(a==="m_pick"){t.checked?sel.add(t.dataset.id):sel.delete(t.dataset.id);return}
+ const it=S.items.find(i=>i.id===t.dataset.id);if(!it)return;
+ if(a==="m_price"){const l=t.dataset.l;if(t.value==="")delete it.p[l];else it.p[l]=parseFloat(t.value)||0;delete it.c[l]}
+ else if(a==="m_name")it.name=t.value;else if(a==="m_unit")it.unit=t.value;
+ save();render();
+});
+$("q").addEventListener("input",render);
+$("cat").addEventListener("change",render);
+$("cur").addEventListener("change",e=>{S.cur=e.target.value.trim()||"OMR";save();render()});
+renderCats();render();
+window.__mat={get:()=>S};
+})();
+(function(){
+const KEY="areaRate1";
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById("a"+id);
+function seed(){
+ const R=[["Villa","Sample Villa 1",450,310],["Villa","Sample Villa 2",620,345],["Office","Sample Office 1",800,140],["Office","Sample Office 2",1200,155],["Hotel","Sample Hotel 1",5200,420],["Retail / Showroom","Sample Showroom 1",350,190],["School","Sample School 1",3800,230],["Warehouse","Sample Warehouse 1",2500,85],["Clinic / Hospital","Sample Clinic 1",900,330],["Restaurant","Sample Restaurant 1",260,360]];
+ return{cur:"OMR",rows:R.map(r=>({id:uid(),cat:r[0],name:r[1],area:r[2],rate:r[3]}))};
+}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const j=JSON.parse(r);if(j&&j.rows)return j}}catch(e){}return seed()}
+function save(){window.__firebaseSave(KEY,S)}
+let S=load();
+const f=n=>Number(n||0).toFixed(S.cur==="OMR"?3:2);
+const num=n=>Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2});
+const cats=()=>[...new Set(S.rows.map(r=>r.cat))].sort();
+function renderCats(){
+ const v=$("cat").value;
+ $("cat").innerHTML='<option value="">All building categories</option>'+cats().map(c=>`<option${c===v?" selected":""}>${esc(c)}</option>`).join("");
+ $("cats").innerHTML=cats().map(c=>`<option value="${esc(c)}">`).join("");
+}
+function vis(){
+ const q=$("q").value.toLowerCase(),c=$("cat").value;
+ return S.rows.filter(r=>(!c||r.cat===c)&&(r.cat+" "+r.name).toLowerCase().includes(q)).sort((a,b)=>a.cat.localeCompare(b.cat)||a.name.localeCompare(b.name));
+}
+function stats(rows){
+ const rs=rows.filter(r=>+r.rate>0);if(!rs.length)return null;
+ const v=rs.map(r=>+r.rate),ta=rs.reduce((s,r)=>s+(+r.area||0),0),tc=rs.reduce((s,r)=>s+(+r.area||0)*(+r.rate),0);
+ return{n:rs.length,avg:v.reduce((a,b)=>a+b,0)/v.length,w:ta>0?tc/ta:null,min:Math.min(...v),max:Math.max(...v)};
+}
+function est(rows){
+ const s=stats(rows),A=parseFloat($("ea").value);
+ $("est").textContent=(!s||!(A>0))?"Enter a new building area to estimate the cost from the rates shown.":`For ${num(A)} m²: low ${S.cur} ${f(s.min*A)} · average ${f(s.avg*A)}${s.w?` · weighted ${f(s.w*A)}`:""} · high ${f(s.max*A)}`;
+}
+function render(){
+ const rows=vis(),s=stats(rows);
+ $("sum").innerHTML=s?[["Projects",s.n],["Average per m²",S.cur+" "+f(s.avg)],["Weighted average",s.w?S.cur+" "+f(s.w):"—"],["Lowest",S.cur+" "+f(s.min)],["Highest",S.cur+" "+f(s.max)]].map(a=>`<div class="card"><div class="lbl">${a[0]}</div><div class="sv">${a[1]}</div></div>`).join(""):'<div class="mut">No matching projects.</div>';
+ const head=`<tr><th>No.</th><th>Building category</th><th>Project name</th><th class="num">Building area (m²)</th><th class="num">Per m² rate (${esc(S.cur)})</th><th class="num">Total cost</th><th></th></tr>`;
+ const body=rows.map((r,i)=>`<tr><td>${i+1}</td><td><input data-a="a_cat" data-id="${r.id}" value="${esc(r.cat)}"></td><td><input data-a="a_name" data-id="${r.id}" value="${esc(r.name)}"></td><td><input class="p" type="number" step="any" data-a="a_area" data-id="${r.id}" value="${esc(r.area)}"></td><td><input class="p" type="number" step="any" data-a="a_rate" data-id="${r.id}" value="${esc(r.rate)}"></td><td class="num">${f((+r.area||0)*(+r.rate||0))}</td><td><button class="danger" data-a="a_del" data-id="${r.id}" title="Delete project">✕</button></td></tr>`).join("");
+ $("t").innerHTML=head+(body||'<tr><td colspan="7" class="mut">No projects found.</td></tr>');
+ $("foot").textContent=`${rows.length} of ${S.rows.length} projects · rates in ${S.cur} per m²`;
+ $("cur").value=S.cur;est(rows);
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-a]");if(!b)return;
+ const a=b.dataset.a;
+ if(a==="a_del"){S.rows=S.rows.filter(r=>r.id!==b.dataset.id);save();renderCats();render()}
+ else if(a==="a_add"){
+  const c=$("cn").value.trim(),rt=parseFloat($("rt").value);
+  if(!c){$("cn").focus();return}
+  if(!(rt>0)){$("rt").focus();return}
+  S.rows.push({id:uid(),cat:c,name:$("nm").value.trim()||"Project",area:parseFloat($("ar").value)||0,rate:rt});
+  ["cn","nm","ar","rt"].forEach(i=>$(i).value="");save();renderCats();render();
+ }
+});
+document.addEventListener("change",e=>{
+ const t=e.target,a=t.dataset&&t.dataset.a;if(!a||a.indexOf("a_")!==0)return;
+ const r=S.rows.find(x=>x.id===t.dataset.id);if(!r)return;
+ if(a==="a_cat"){r.cat=t.value.trim()||"General";renderCats()}
+ else if(a==="a_name")r.name=t.value;
+ else if(a==="a_area")r.area=parseFloat(t.value)||0;
+ else if(a==="a_rate")r.rate=parseFloat(t.value)||0;
+ save();render();
+});
+$("q").addEventListener("input",render);
+$("cat").addEventListener("change",render);
+$("cur").addEventListener("change",e=>{S.cur=e.target.value.trim()||"OMR";save();render()});
+$("ea").addEventListener("input",()=>est(vis()));
+renderCats();render();
+})();
+
+(function(){
+const KEY="boqPrice1";
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById("b"+id);
+function load(){try{const r=localStorage.getItem(KEY);if(r){const j=JSON.parse(r);if(j&&j.rows)return j}}catch(e){}return{name:"",rows:[]}}
+function save(){window.__firebaseSave(KEY,B)}
+let B=load(),busy=false,armed=false;
+const say=t=>{$("msg").textContent=t};
+const f=n=>(n==null||isNaN(n))?"—":Number(n).toFixed(S.settings.cur==="OMR"?3:2);
+const final=r=>r.use==="prev"?r.prev:r.use==="ai"?r.ai:r.use==="man"?r.man:null;
+function remFor(r){
+ if(r.use==="prev")return r.prevRem||"Previous data";
+ if(r.use==="ai")return "AI generated"+(r.aiRem?": "+r.aiRem:"");
+ if(r.use==="man")return "Manual rate";
+ return "";
+}
+function setUse(r,u){r.use=u;r.rem=remFor(r)}
+function recompute(r){
+ const it=S.items.find(x=>x.id===r.mi);
+ if(!it){r.prev=null;r.prevRem="";return}
+ const c=calc(it);
+ if(c.avg!=null){r.prev=c.avg;r.prevRem=`Previous data: ${it.name} (average of ${c.n} project${c.n>1?"s":""})`}
+ else if(c.build>0){r.prev=c.build;r.prevRem=`Previous data: ${it.name} (build-up rate)`}
+ else{r.prev=null;r.prevRem=""}
+}
+function afterPrev(r){
+ if(r.prev>0){if(!r.use||r.use==="prev"||(r.use==="man"&&!(r.man>0)))setUse(r,"prev")}
+ else if(r.use==="prev")setUse(r,r.ai>0?"ai":"");
+}
+function afterAI(r){
+ if(!r.use||r.use==="ai"||(r.use==="prev"&&!(r.prev>0))||(r.use==="man"&&!(r.man>0)))setUse(r,"ai");
+}
+const tok=s=>new Set(String(s).toLowerCase().replace(/[^a-z0-9]+/g," ").split(" ").filter(w=>w.length>2));
+function match(desc){
+ const d=tok(desc);let best=null,bs=0;
+ S.items.forEach(it=>{
+  const t=tok(it.name);if(!t.size)return;
+  let n=0;t.forEach(w=>{if(d.has(w))n++});
+  const sc=n/t.size;
+  if(sc>=0.5&&(sc>bs||(sc===bs&&best&&n>best.n))){best={it:it,n:n};bs=sc}
+ });
+ return best?best.it:null;
+}
+const newRow=(no,desc,unit,qty,head)=>({id:uid(),no:no,desc:desc,unit:unit,qty:qty,head:!!head,mi:"",prev:null,prevRem:"",ai:null,aiRem:"",use:"",man:null,rem:""});
+function sheetRows(a){
+ const S0=v=>v==null?"":String(v).trim();
+ let hr=-1,ic=-1,dc=-1,uc=-1,qc=-1;
+ for(let i=0;i<Math.min(a.length,30);i++){
+  const row=a[i].map(c=>S0(c).toLowerCase());
+  const d=row.some(s=>s&&!isNaN(+s.replace(/,/g,"")))?-1:row.findIndex(s=>s.length<=35&&/desc|particular|detail|work item|scope|item of work/.test(s));
+  if(d>=0){
+   hr=i;dc=d;
+   row.forEach((s,j)=>{
+    if(j===dc)return;
+    if(uc<0&&/^(unit|units|uom|u\/m|unit of measure)\b|unit$/.test(s))uc=j;
+    else if(qc<0&&/qty|quant|q'ty|^no\.? of/.test(s))qc=j;
+    else if(ic<0&&/item|^no\.?$|^s\/?n\.?$|^sl|ref|^#$/.test(s))ic=j;
+   });
+   break;
+  }
+ }
+ const w=Math.max(0,...a.slice(0,60).map(r=>r.length));
+ if(dc<0){
+  let bl=0;
+  for(let j=0;j<w;j++){let t=0,c=0;for(let i=0;i<Math.min(a.length,40);i++){const s=S0(a[i][j]);if(s&&isNaN(+s.replace(/,/g,""))){t+=s.length;c++}}if(c>=2&&t/c>bl){bl=t/c;dc=j}}
+ }
+ if(dc<0)return[];
+ const body=a.slice(hr+1,hr+61);
+ const colInfo=j=>{let n=0,num=0,sh=0;body.forEach(r=>{const s=S0(r[j]);if(!s)return;n++;if(!isNaN(+s.replace(/,/g,"")))num++;else if(s.length<=10)sh++});return{n:n,num:num,sh:sh}};
+ if(uc<0){for(let j=dc+1;j<Math.min(w,dc+6);j++){if(j===qc)continue;const c=colInfo(j);if(c.n&&c.sh>=c.n*0.5){uc=j;break}}}
+ if(qc<0){for(let j=Math.max(dc,uc)+1;j<Math.min(w,Math.max(dc,uc)+6);j++){const c=colInfo(j);if(c.n&&c.num>=c.n*0.5){qc=j;break}}}
+ if(ic<0&&dc>0){const c=colInfo(dc-1);if(c.n)ic=dc-1}
+ const g=(r,j)=>j>=0&&r[j]!=null?S0(r[j]):"";
+ const rows=[];
+ for(let i=hr+1;i<a.length;i++){
+  const r=a[i],desc=g(r,dc);if(!desc)continue;
+  const unit=g(r,uc),q=parseFloat(g(r,qc).replace(/,/g,""));
+  rows.push(newRow(g(r,ic),desc,unit,q>0?q:0,!unit&&!(q>0)));
+ }
+ if(hr<0&&rows.filter(r=>!r.head&&r.unit&&r.qty>0).length<3)return[];
+ return rows;
+}
+async function parseFile(file){
+ if(!window.XLSX){say("The spreadsheet reader could not load. Please check your connection and reload.");return}
+ try{
+  const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
+  const all=[];
+  wb.SheetNames.forEach(n=>{
+   const rs=sheetRows(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:""}));
+   if(rs.some(r=>!r.head)){if(wb.SheetNames.length>1)all.push(newRow("",n,"",0,true));rs.forEach(r=>all.push(r))}
+  });
+  const n=all.filter(r=>!r.head).length;
+  if(!n){say("No BOQ items found. Please check that the file has a Description column, and Unit and Qty columns. You can also add items manually below.");return}
+  B={name:file.name,rows:all};save();render();
+  say(`Loaded ${n} items from ${file.name}. Pricing…`);autoPrice();
+ }catch(e){say("Could not read this file ("+(e&&e.message?e.message:"unknown error")+"). Please use an Excel or CSV file.")}
+}
+function fillPrev(){
+ let k=0,n=0;
+ B.rows.forEach(r=>{
+  if(r.head)return;n++;
+  if(!r.mi){const m=match(r.desc);if(m)r.mi=m.id}
+  recompute(r);afterPrev(r);if(r.prev>0)k++;
+ });
+ save();render();
+ say(n?`Previous data found for ${k} of ${n} items. You can change the matched item for any row.`:"Upload a BOQ first.");
+}
+async function askAI(list){
+ if(busy)return;
+ list=list.filter(r=>!r.head);
+ if(!list.length){say("Nothing to price.");return}
+ busy=true;
+ try{
+  const sample=window.claude&&await claude.use("sample");
+  if(!sample){say("AI is not available in this view.");return}
+  let k=0;
+  for(let i=0;i<list.length;i+=12){
+   const ch=list.slice(i,i+12);
+   say(`Asking AI… ${Math.min(i+12,list.length)} of ${list.length}`);
+   const prompt=`You are a quantity surveyor pricing BOQ items for construction and interior fit-out projects.
+Market: ${S.settings.market}. Currency: ${S.settings.cur}.
+Give a realistic all-in unit rate (supply, install and normal overheads) for each item, per the unit shown.
+Items: ${JSON.stringify(ch.map(r=>({id:r.id,description:r.desc,unit:r.unit,qty:r.qty})))}
+Reply with JSON only: {"rates":[{"id":string,"rate":number or null,"remark":string (one short sentence on the basis or assumption)}]}`;
+   const v=await sample.json(prompt,{cache:false});
+   for(const x of (v&&v.rates)||[]){
+    const r=B.rows.find(y=>y.id===x.id);
+    if(r&&+x.rate>0){r.ai=+x.rate;r.aiRem=String(x.remark||"").slice(0,160);afterAI(r);if(r.use==="ai")r.rem=remFor(r);k++}
+   }
+   save();render();
+  }
+  say(k?`AI priced ${k} item(s). Please review the rates and remarks.`:"AI could not price these items.");
+ }catch(e){say(e&&e.code==="not_granted"?"AI access was declined.":"AI request failed. Please try again.")}
+ finally{busy=false}
+}
+async function autoPrice(){
+ if(!B.rows.length){say("Upload a BOQ first.");return}
+ fillPrev();
+ const rest=B.rows.filter(r=>!r.head&&!(r.prev>0)&&r.ai==null);
+ if(rest.length)await askAI(rest);
+ const real=B.rows.filter(r=>!r.head),p=real.filter(r=>r.use==="prev").length,a=real.filter(r=>r.use==="ai").length;
+ say(`Done: ${p} from previous data, ${a} AI generated, ${real.length-p-a} not priced. Review the rates, then download the priced BOQ.`);
+}
+async function exportX(){
+ if(!B.rows.length){say("Nothing to export.");return}
+ if(!window.XLSX){say("The spreadsheet writer could not load.");return}
+ const aoa=[["Item No","Description","Unit","Qty","Rate","Amount","Source","Remarks"]];
+ B.rows.forEach(r=>{
+  if(r.head){aoa.push([r.no,r.desc]);return}
+  const v=final(r);
+  aoa.push([r.no,r.desc,r.unit,r.qty||"",v>0?+v.toFixed(3):"",v>0?+(v*(r.qty||0)).toFixed(3):"",r.use==="prev"?"Previous data":r.use==="ai"?"AI generated":r.use==="man"?"Manual":"",r.rem]);
+ });
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"BOQ");
+ const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
+ try{
+  const d=await claude.use("downloads");
+  if(!d){say("File download is not available in this view.");return}
+  await d.save({filename:"BOQ-priced.xlsx",data:new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})});
+  say("Priced BOQ exported.");
+ }catch(e){say(e&&e.code==="declined"?"Download cancelled.":"Could not save the file.")}
+}
+function sel(val,cur,label){return`<option value="${val}"${val===cur?" selected":""}>${label}</option>`}
+function render(){
+ const real=B.rows.filter(r=>!r.head);
+ let tot=0,pr=0,ai=0,mn=0,pd=0;
+ real.forEach(r=>{const v=final(r);if(v>0){pd++;tot+=v*(r.qty||0);if(r.use==="prev")pr++;else if(r.use==="ai")ai++;else mn++}});
+ $("sum").innerHTML=real.length?[["Items",real.length],["Priced",pd+" of "+real.length],["Previous data",pr],["AI",ai],["Manual",mn],["Total amount",S.settings.cur+" "+f(tot)]].map(a=>`<div class="card"><div class="lbl">${a[0]}</div><div class="sv">${esc(a[1])}</div></div>`).join(""):"";
+ const head=`<tr><th>Item</th><th>Description</th><th>Unit</th><th class="num">Qty</th><th>Matched previous item</th><th class="num">Previous data rate</th><th class="num">AI rate</th><th>Use</th><th class="num">Final rate</th><th class="num">Amount</th><th>Remarks</th><th></th></tr>`;
+ const body=B.rows.map(r=>{
+  if(r.head)return`<tr class="hd"><td>${esc(r.no)}</td><td colspan="10"><strong>${esc(r.desc)}</strong></td><td><button class="danger" data-a="b_del" data-id="${r.id}" title="Delete">✕</button></td></tr>`;
+  const v=final(r);
+  const opts='<option value="">— no match —</option>'+S.items.map(x=>sel(x.id,r.mi,esc(x.name))).join("");
+  return`<tr><td>${esc(r.no)}</td><td class="dsc">${esc(r.desc)}</td><td>${esc(r.unit)}</td><td class="num">${r.qty||""}</td><td><select data-a="b_mi" data-id="${r.id}">${opts}</select></td><td class="num">${f(r.prev)}</td><td class="num">${f(r.ai)} <button data-a="b_ai1" data-id="${r.id}" title="Get AI rate for this item">AI</button></td><td><select data-a="b_use" data-id="${r.id}">${sel("",r.use,"—")}${sel("prev",r.use,"Previous data")}${sel("ai",r.use,"AI generated")}${sel("man",r.use,"Manual")}</select></td><td class="num">${r.use==="man"?`<input class="p" type="number" step="any" data-a="b_man" data-id="${r.id}" value="${esc(r.man==null?"":r.man)}">`:f(v)}</td><td class="num">${v>0?f(v*(r.qty||0)):"—"}</td><td><input data-a="b_rem" data-id="${r.id}" value="${esc(r.rem)}"></td><td><button class="danger" data-a="b_del" data-id="${r.id}" title="Delete item">✕</button></td></tr>`;
+ }).join("");
+ $("t").innerHTML=head+(body||'<tr><td colspan="12" class="mut">Upload a BOQ file to start, or add items manually.</td></tr>');
+ $("clear").textContent=armed?"Click again to confirm":"Clear BOQ";
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-a]");if(!b||b.dataset.a.indexOf("b_")!==0)return;
+ const a=b.dataset.a;
+ if(a!=="b_clear"&&armed){armed=false;render()}
+ if(a==="b_add"){
+  const d=$("nd").value.trim();if(!d){$("nd").focus();return}
+  B.rows.push(newRow("",d,$("nu").value.trim()||"nos",parseFloat($("nq").value)||1,false));
+  ["nd","nu","nq"].forEach(i=>$(i).value="");save();render();autoPrice();
+ }
+ else if(a==="b_del"){B.rows=B.rows.filter(r=>r.id!==b.dataset.id);save();render()}
+ else if(a==="b_auto")autoPrice();
+ else if(a==="b_prev")fillPrev();
+ else if(a==="b_ai")askAI(B.rows.filter(r=>!r.head&&r.ai==null));
+ else if(a==="b_ai1")askAI(B.rows.filter(r=>r.id===b.dataset.id));
+ else if(a==="b_exp")exportX();
+ else if(a==="b_clear"){
+  if(!armed){armed=true;render();return}
+  armed=false;B={name:"",rows:[]};save();render();say("BOQ cleared.");
+ }
+});
+document.addEventListener("change",e=>{
+ const t=e.target,a=t.dataset&&t.dataset.a;if(!a||a.indexOf("b_")!==0)return;
+ const r=B.rows.find(x=>x.id===t.dataset.id);if(!r)return;
+ if(a==="b_mi"){r.mi=t.value;recompute(r);afterPrev(r)}
+ else if(a==="b_use")setUse(r,t.value);
+ else if(a==="b_man")r.man=parseFloat(t.value)||null;
+ else if(a==="b_rem")r.rem=t.value;
+ save();render();
+});
+$("file").addEventListener("change",async e=>{
+ const fl=e.target.files&&e.target.files[0];if(!fl)return;
+ await parseFile(fl);e.target.value="";
+});
+window.__boq={refresh(){
+ B.rows.forEach(r=>{
+  if(r.head||!r.mi)return;
+  const old=r.prevRem;recompute(r);
+  if(r.use==="prev"){if(r.prev>0){if(r.rem===old||!r.rem)r.rem=remFor(r)}else setUse(r,r.ai>0?"ai":"")}
+ });
+ save();render();
+}};
+render();
+})();
+
+(function(){
+const $=id=>document.getElementById("d"+id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PW="Nextone";
+let db=null,assets=null,docs=[],armed=null,started=false,busy=false;
+const say=t=>{$("msg").textContent=t};
+const sz=n=>n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
+const nid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+function render(){
+ const q=$("q").value.toLowerCase();
+ const rows=docs.filter(d=>(d.name+" "+(d.note||"")).toLowerCase().includes(q)).sort((a,b)=>String(b.date).localeCompare(String(a.date))||a.name.localeCompare(b.name));
+ const head='<tr><th>No.</th><th>File name</th><th>Note</th><th>Size</th><th>Uploaded</th><th></th><th></th></tr>';
+ const body=rows.map((d,i)=>`<tr><td>${i+1}</td><td>${esc(d.name)}</td><td>${esc(d.note)}</td><td>${sz(d.size||0)}</td><td>${esc(d.date)}</td><td><button class="pri" data-a="d_dl" data-id="${d.id}">Download</button></td><td><button class="danger" data-a="d_del" data-id="${d.id}">${armed===d.id?"Click again to delete":"✕"}</button></td></tr>`).join("");
+ $("t").innerHTML=head+(body||'<tr><td colspan="7" class="mut">No documents yet.</td></tr>');
+}
+async function refresh(){
+ try{const s=await db.collection("qsdocs").get();docs=s.docs.map(d=>Object.assign({id:d.id},d.data()));render()}
+ catch(e){say("Could not load the document list.")}
+}
+async function open(){
+ if(started)return;started=true;
+ say("Loading documents…");
+ try{db=window.claude&&await claude.use("db");assets=window.claude&&await claude.use("assets")}catch(e){}
+ if(!db){say("Document storage is not available in this view. Please open this page while signed in to Claude.");render();return}
+ if(!assets){$("upbar").hidden=true}
+ say("");await refresh();
+ if(!assets)say("Uploading is available only to editors of this page. You can search and download.");
+}
+async function upload(){
+ if(!db||!assets||busy)return;
+ if($("pw").value!==PW){say("Incorrect upload password.");return}
+ const files=[...$("file").files];
+ if(!files.length){say("Choose one or more files first.");return}
+ busy=true;let ok=0,err="";
+ for(const fl of files){
+  try{
+   say(`Uploading ${fl.name}…`);
+   const r=await assets.upload(fl);
+   await db.collection("qsdocs").doc(nid()).set({name:fl.name,note:$("note").value.trim(),size:fl.size,type:fl.type||"",date:new Date().toISOString().slice(0,10),assetId:r.id});
+   ok++;
+  }catch(e){err=`${fl.name}: ${e&&e.message?e.message:"upload failed"}`;break}
+ }
+ busy=false;
+ if(ok){$("file").value="";$("note").value=""}
+ say(err?(ok?`Uploaded ${ok} file(s). `:"")+err:`Uploaded ${ok} file(s).`);
+ await refresh();
+}
+async function download(id){
+ const d=docs.find(x=>x.id===id);if(!d)return;
+ try{
+  const dn=await claude.use("downloads");
+  if(!dn){say("Download is not available in this view.");return}
+  const res=await fetch("/_blob/"+d.assetId);
+  if(!res.ok)throw new Error("fetch");
+  await dn.save({filename:d.name,data:await res.blob()});
+  say(`Saved ${d.name}.`);
+ }catch(e){say(e&&e.code==="declined"?"Download cancelled.":"Could not download this file.")}
+}
+async function remove(id){
+ if(!db)return;
+ if($("pw").value!==PW){say("Enter the upload password to delete a document.");return}
+ if(armed!==id){armed=id;render();return}
+ armed=null;
+ const d=docs.find(x=>x.id===id);if(!d)return;
+ try{
+  if(assets)await assets.delete(d.assetId);
+  await db.collection("qsdocs").doc(id).delete();
+  say(`Deleted ${d.name}.`);
+ }catch(e){say("Could not delete this document.")}
+ await refresh();
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-a]");if(!b||b.dataset.a.indexOf("d_")!==0)return;
+ const a=b.dataset.a;
+ if(a!=="d_del"&&armed){armed=null;render()}
+ if(a==="d_up")upload();else if(a==="d_dl")download(b.dataset.id);else if(a==="d_del")remove(b.dataset.id);
+});
+$("q").addEventListener("input",render);
+window.__doc={open:open};
+render();
+})();
+
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
+ const t=b.dataset.tab;
+ document.getElementById("tabRates").hidden=t!=="rates";document.getElementById("tabMats").hidden=t!=="mats";document.getElementById("tabArea").hidden=t!=="area";document.getElementById("tabBoq").hidden=t!=="boq";document.getElementById("tabDoc").hidden=t!=="doc";if(t==="doc"&&window.__doc)window.__doc.open();if(t==="boq"&&window.__boq)window.__boq.refresh();
+ document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));
+ if(t==="rates")renderMain();
+}));
+(function(){
+// Example users. Edit this list to add or change logins.
+const USERS={admin:"admin123",qs:"qs123",demo:"demo123"};
+const K="qsUser",L=document.getElementById("login");
+const get=()=>{try{return sessionStorage.getItem(K)}catch(e){return null}};
+const set=v=>{try{v?sessionStorage.setItem(K,v):sessionStorage.removeItem(K)}catch(e){}};
+function show(u){
+ L.hidden=!!u;
+ document.getElementById("lwho").textContent=u?"Logged in as "+u:"";
+ document.getElementById("lout").hidden=!u;
+ if(!u){document.getElementById("lp").value="";document.getElementById("lu").focus()}
+}
+function go(){
+ const u=document.getElementById("lu").value.trim().toLowerCase(),p=document.getElementById("lp").value;
+ if(Object.prototype.hasOwnProperty.call(USERS,u)&&USERS[u]===p){set(u);document.getElementById("lmsg").textContent="";show(u)}
+ else document.getElementById("lmsg").textContent="Incorrect username or password.";
+}
+document.getElementById("lgo").addEventListener("click",go);
+["lu","lp"].forEach(i=>document.getElementById(i).addEventListener("keydown",e=>{if(e.key==="Enter")go()}));
+document.getElementById("lout").addEventListener("click",()=>{set(null);show(null)});
+show(get());
+})();
+})();
+</script>
+</body>
+</html>
